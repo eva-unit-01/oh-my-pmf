@@ -1,0 +1,46 @@
+[project]
+name = "oh-my-pmf"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.10,<3.12"
+dependencies = [
+    "accelerate>=1.13.0",
+    "flash-attn>=2.8.3",
+    "my-utils",
+    "timm>=1.0.25",
+    "torch>=2.10.0",
+    "torchvision>=0.25.0",
+    "transformers>=5.3.0",
+]
+
+
+
+my-utils = { path = "../my_utils", editable = true }
+
+[tool.uv.sources]
+torch = [
+  { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+torchvision = [
+  { index = "pytorch-cu130", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]
+my-utils = { path = "../my_utils", editable = true }
+
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+
+[dependency-groups]
+dev = [
+    "h5py>=3.16.0",
+    "setuptools<82",
+    "tensorboard>=2.20.0",
+]
+
+
+
+
