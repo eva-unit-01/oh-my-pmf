@@ -99,7 +99,7 @@ class ContinousLabelEmbedder(nn.Module):
 
 
 class hidden2pixel_embedding(nn.Module):
-
+    #参考了DiT的final layer
     def __init__(self, d_model, patch_size, channels):
         super().__init__()
         self.d_model = d_model

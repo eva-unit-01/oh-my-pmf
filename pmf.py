@@ -68,21 +68,22 @@ class pmf(torch.nn.Module):
         r = r.view(-1,1,1,1) #[b, 1, 1, 1] -1代表自动推断维度
         t = t.view(-1,1,1,1)
 
-        u_fn = lambda z, r, t  : (z - self.backbone(z, r, t, cond)) / (torch.clamp(t, min=1e-5))
+        u_fn = lambda z, r, t  : (z - self.backbone(z, r, t, cond)) / (torch.clamp(t, min=5e-2))
         e = torch.randn_like(x0, device=x0.device)
         zt = (1-t)* x0 + t*e 
         x0pred = self.backbone(zt, r, t, cond)
         vtgt= e - x0
         ## prepare the jvp function
-        vtheta = self.backbone(zt, r, t, cond)
+        
+        #vtheta = self.backbone(zt, r, t, cond)
         
         # PyTorch 的 Flash Attention 和 Memory Efficient Attention 后端暂不支持 jvp（前向自动微分）
         # 必须强制使用 Math 后端来执行 sdpa，否则会报错 NotImplementedError
         with torch.nn.attention.sdpa_kernel(backends=[torch.nn.attention.SDPBackend.MATH]):
-            value, grad = jvp(u_fn, (zt,r,t), (vtheta,torch.zeros_like(r),torch.ones_like(t)))
+            value, grad = jvp(u_fn, (zt,r,t), (vtgt,torch.zeros_like(r),torch.ones_like(t)))
         
         detached_grad = grad.detach()
-        vpred = x0pred + (t-r)*detached_grad
+        vpred = value + (t-r)*detached_grad
         
         return F.mse_loss(vpred, vtgt)
 
@@ -101,7 +102,7 @@ class pmf(torch.nn.Module):
         # time_steps = torch.linspace(0, 1, steps+1).unsqueeze(1).to(cond.device)
         # r = torch.zeros
         batch_size = cond.size(0)
-        e = torch.zeros(batch_size, self.backbone.channels, self.backbone.height, self.backbone.width, device=cond.device)
+        e = torch.randn(batch_size, self.backbone.channels, self.backbone.height, self.backbone.width, device=cond.device)
         r = torch.zeros(batch_size, 1, device=cond.device)
         t = torch.ones(batch_size, 1, device=cond.device)
 

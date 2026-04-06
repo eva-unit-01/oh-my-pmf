@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-export CUDA_VISIBLE_DEVICES="0"
+export CUDA_VISIBLE_DEVICES="0,1"
 
 export PRJ_DIR="/data/hjy/code/oh-my-pmf"
 export RUN_NAME="train1"
@@ -15,7 +15,7 @@ uv run accelerate launch ../train.py \
     --prop_list C11 C12 C13 C22 C23 C33 \
     --width 128 \
     --height 128 \
-    --channel 1 \
+    --channels 1 \
     --patch_size 16 \
     --d_model 768 \
     --n_layers 6 \

@@ -61,6 +61,7 @@ class backbone(torch.nn.Module):
         self.decoder_layers = nn.ModuleList(
             [
                 nn.Sequential(
+                    Qwen2RMSNorm(self.d_model),
                     Qwen2DecoderLayer(qwen_config, layer_idx=i),
                     adaln_embedding(hidden_size = d_model )
                 )
@@ -68,7 +69,7 @@ class backbone(torch.nn.Module):
             ]
         )
         
-        self.layer_norm = Qwen2RMSNorm(self.d_model)
+        #self.layer_norm = Qwen2RMSNorm(self.d_model)
 
         self.r_embed = TimestepEmbedder(self.d_model)
         self.t_embed = TimestepEmbedder(self.d_model)
@@ -121,7 +122,7 @@ class backbone(torch.nn.Module):
         """
         cond_injection = self.normalize(cond) #[b,d]
         # 使用 self.training 来判断当前模型是否处于训练模式
-        cond_emb = self.cond_embed(cond_injection, train=self.training) # [b, d_model]
+        cond_emb = self.cond_embed(cond_injection, train=False) # [b, d_model]
         x_emb = self.z_embed(zt) #[b, n_patches, d_model]
         r_emb = self.r_embed(r) #[b, d_model]
         t_emb = self.t_embed(t) #[b, d_model]
@@ -138,8 +139,9 @@ class backbone(torch.nn.Module):
         # 你的 x_emb 形状是 [b, seq_len, d_model]，符合 qwen 的预期
         position_embeddings = self.rotary_emb(x_emb, position_ids)
 
-        for decoder , adaln in self.decoder_layers:
+        for norm, decoder , adaln in self.decoder_layers:
             # 现在将正确生成的 position_embeddings 传给 Qwen2DecoderLayer
+            x_emb = norm(x_emb)
             x_emb = decoder(
                 x_emb, 
                 encoder_hidden_states=None, 
